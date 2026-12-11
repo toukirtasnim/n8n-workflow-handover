@@ -1,0 +1,189 @@
+{
+  "active": true,
+  "connections": {
+    "Create CRM Lead": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Notify Sales Channel",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Create CRM Lead",
+            "type": "main"
+          }
+        ],
+        []
+      ]
+    },
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Has Email?",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Notify Sales Channel": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Archive Lead",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-01-01T09:00:00.000Z",
+  "id": "workflow-example-2",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "name": "Lead Sync (fictional example)",
+  "nodes": [
+    {
+      "id": "node-webhook-1-reexported",
+      "name": "Lead Webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "lead-sync",
+        "responseMode": "onReceived"
+      },
+      "position": [
+        280,
+        340
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "example-webhook-id"
+    },
+    {
+      "id": "node-if-1-reexported",
+      "name": "Has Email?",
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        500,
+        340
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
+    {
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cred-example-1",
+          "name": "Example CRM API"
+        }
+      },
+      "id": "node-http-1-reexported",
+      "maxTries": 5,
+      "name": "Create CRM Lead",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "demo-secret-value-not-real"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {},
+        "sendHeaders": true,
+        "url": "https://api.example.com/v1/leads?source=website"
+      },
+      "position": [
+        720,
+        280
+      ],
+      "retryOnFail": true,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "continueOnFail": true,
+      "credentials": {
+        "slackApi": {
+          "id": "cred-example-2",
+          "name": "Example Slack"
+        }
+      },
+      "id": "node-slack-1-reexported",
+      "name": "Notify Sales Channel",
+      "parameters": {
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "C000EXAMPLE"
+        },
+        "otherOptions": {},
+        "select": "channel",
+        "text": "A new lead was created in the CRM."
+      },
+      "position": [
+        940,
+        280
+      ],
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3
+    },
+    {
+      "id": "node-archive-1",
+      "name": "Archive Lead",
+      "parameters": {
+        "operation": "append"
+      },
+      "position": [
+        1120,
+        240
+      ],
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5
+    }
+  ],
+  "pinData": {
+    "Lead Webhook": [
+      {
+        "json": {
+          "email": "pinned-demo-value@example.com",
+          "name": "Demo Lead"
+        }
+      }
+    ]
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "timezone": "UTC"
+  },
+  "updatedAt": "2026-02-01T09:00:00.000Z",
+  "versionId": "version-example-2"
+}
