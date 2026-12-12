@@ -1,6 +1,30 @@
 # Hand over n8n workflows to clients — n8n workflow handover runbook and delivery manifest
 
-Hand over an n8n workflow to a client with proof of what you delivered: this offline CLI turns an exported workflow JSON into a client-ready `handover.md` runbook plus a `manifest.json` delivery freeze, then later checks a fresh export against that manifest and names exactly what changed. Python 3 standard library only — nothing to install, no live n8n connection, no account.
+Hand over an n8n workflow to a client with proof of what you delivered: this offline CLI turns an exported workflow JSON into a client-ready `handover.md` runbook plus a `manifest.json` delivery freeze, then later checks a fresh export against that manifest and names exactly what changed. For freelancers and delivery teams handing automation to clients. It also ships an automated Excel handover checklist, so owners and warnings are tracked to sign-off. Python 3 standard library only — nothing to install, no live n8n connection, no account.
+
+[![tests](https://github.com/toukirtasnim/n8n-workflow-handover/actions/workflows/test.yml/badge.svg)](https://github.com/toukirtasnim/n8n-workflow-handover/actions/workflows/test.yml)
+
+![n8n handover: Lead Sync trigger, 4 steps in order, 2 credentials by name only, and 2 warnings to clear before delivery](assets/n8n-handover.svg)
+
+**Before:** a workflow JSON in an email, credential owners in someone's head, pinned sample data still inside.
+**After:** a runbook, a frozen manifest, and an Excel checklist showing 2 blocked warnings and 4 unowned items until they are cleared.
+
+## Excel workbook — track the handover to sign-off
+
+Open `n8n-handover-checklist.xlsx`. It has three sheets:
+
+| Sheet | What it does |
+|---|---|
+| **Dashboard** | Live KPI tiles (total, done, blocked, completion %, not started, in progress, no owner, N/A), a status chart, and done/total per category — all formulas over the checklist |
+| **Handover Checklist** | One row per handover check, pre-filled with the fictional Lead Sync example and formatted for 30 items. Category, Priority, Owner, and Status are dropdowns; the Flag column calculates itself |
+| **Instructions** | Two-minute guide: generate first, never paste secrets, clear warnings before delivery |
+
+The example starts honestly: 4 of 13 items done, 2 blocked (pinned data on
+Lead Webhook; the secret-looking `Authorization` header on Create CRM Lead),
+4 with no owner. Blocked turns red, unowned turns red, done turns green.
+Completion % excludes N/A items. Filters are on, the check item is frozen,
+and both sheets print landscape fit-to-width. Never paste credential values
+into the workbook — names and types only, the same allowlist the CLI uses.
 
 Handover guides can be checklists you fill in by hand, and the exported JSON itself can carry credential names and ids, pinned sample data, and auth headers typed into node parameters. This tool reads the export so you don't have to: it writes the trigger, the steps in connection order, the failure behaviour of every node, and the credential inventory — while copying only allowlisted trigger details (webhook path/method/response mode or cron/schedule fields, copied as-is) and never copying other parameter values, a full URL, or a secret-looking value into anything it writes.
 
@@ -11,7 +35,6 @@ The example is fictional — Lead Sync, a webhook → IF → HTTP → Slack-styl
 ```sh
 git clone https://github.com/toukirtasnim/n8n-workflow-handover.git
 cd n8n-workflow-handover
-chmod +x n8n-workflow-handover   # optional: enables ./n8n-workflow-handover
 python3 n8n-workflow-handover generate examples/lead-sync-workflow.json --out handover
 ```
 
@@ -155,7 +178,31 @@ Both are accepted, as long as they contain exactly one workflow.
 python3 -m unittest discover -s tests
 ```
 
-34 tests, all passing, covering: canonical UNCHANGED after re-export with new ids/positions/timestamps, CHANGED naming added/removed/changed nodes and trigger/settings changes, the fake secret absent from every output, list and `data` wrappers, invalid/missing/empty input (exit 2), malformed workflow/manifest shapes (exit 2, no traceback), a non-schedule `expression` value not copied as cron, disconnected nodes, hostname-only extraction, and pinned-data warnings. The wrapper is invoked through `sys.executable`, so the suite passes from a raw clone without the executable bit — which is why the `chmod +x` in the quickstart is optional: file uploads can lose the executable bit, and `python3 n8n-workflow-handover …` always works.
+34 tests, all passing, covering: canonical UNCHANGED after re-export with new ids/positions/timestamps, CHANGED naming added/removed/changed nodes and trigger/settings changes, the fake secret absent from every output, list and `data` wrappers, invalid/missing/empty input (exit 2), malformed workflow/manifest shapes (exit 2, no traceback), a non-schedule `expression` value not copied as cron, disconnected nodes, hostname-only extraction, and pinned-data warnings. The documented run path is `python3 n8n-workflow-handover …` — no `chmod`, no install.
+
+**Is there a free n8n handover checklist template in Excel?**
+Yes — `n8n-handover-checklist.xlsx` in this repo: dashboard with completion %,
+owner/status dropdowns, blocked and unowned flags, and the fictional Lead
+Sync example filled in. MIT licensed, no sign-up or email.
+
+## Troubleshooting
+
+| Message / symptom | Cause | Fix |
+|---|---|---|
+| Exit code 2, invalid JSON | Truncated or hand-edited export | Re-export the workflow from n8n and retry |
+| Exit code 2, not a workflow export | Wrong file (e.g. credentials export, or several workflows in one list) | Export exactly one workflow as JSON |
+| `check` says CHANGED right after delivery | A semantic edit after the freeze — or the wrong manifest | Read the named nodes; if the edit was agreed, regenerate the handover and re-freeze |
+| Dashboard completion looks wrong | Items marked N/A, or blank rows counted | Completion excludes N/A; clear stray text below your last checklist row |
+| A credential owner cell is red | Owner is still `[owner not stated]` | Assign one named owner per credential before sign-off |
+
+## More from this series
+
+Free PM, governance, and automation templates by the same author, same rules — worked example, no sign-up:
+
+- [raci-matrix-template](https://github.com/toukirtasnim/raci-matrix-template) — RACI matrix in Excel with exactly-one-Accountable checks
+- [decision-log-template](https://github.com/toukirtasnim/decision-log-template) — decision log in Excel: proposed, accepted, superseded, rejected
+- [ai-agent-register-template](https://github.com/toukirtasnim/ai-agent-register-template) — AI agent register with owner and kill-switch checks
+- [cutover-checklist-validator](https://github.com/toukirtasnim/cutover-checklist-validator) — go-live plan checked for GO / NO-GO
 
 ## Sources
 
